@@ -4081,7 +4081,11 @@ simde_wasm_i64x2_all_true (simde_v128_t a) {
     #if defined(SIMDE_X86_SSE4_1_NATIVE)
       return _mm_test_all_zeros(_mm_cmpeq_epi64(a_.sse_m128i, _mm_setzero_si128()), _mm_set1_epi32(~INT32_C(0)));
     #elif defined(SIMDE_X86_SSE2_NATIVE)
-      return _mm_movemask_pd(_mm_cmpeq_pd(a_.sse_m128d, _mm_setzero_pd())) == 0;
+      /* An integer compare: as doubles, INT64_MIN (-0.0) and denormal bit patterns under DAZ equal zero.
+       * SSE2 has no 64-bit compare, so a lane is zero when both of its 32-bit halves are. */
+      __m128i zero_halves = _mm_cmpeq_epi32(a_.sse_m128i, _mm_setzero_si128());
+      __m128i zero_lanes = _mm_and_si128(zero_halves, _mm_shuffle_epi32(zero_halves, _MM_SHUFFLE(2, 3, 0, 1)));
+      return _mm_movemask_epi8(zero_lanes) == 0;
     #elif defined(SIMDE_POWER_ALTIVEC_P8_NATIVE)
       return HEDLEY_STATIC_CAST(simde_bool, vec_all_ne(a_.altivec_i64, HEDLEY_REINTERPRET_CAST(__typeof__(a_.altivec_i64), vec_splats(0))));
     #else

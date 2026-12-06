@@ -195,15 +195,18 @@ test_simde_wasm_i32x4_all_true(SIMDE_MUNIT_TEST_ARGS) {
   #endif
 }
 
-#if !defined(SIMDE_FAST_MATH)
-// TODO: This fails with -ffast-math ; but there are no NANs involved??
 static int
 test_simde_wasm_i64x2_all_true(SIMDE_MUNIT_TEST_ARGS) {
   #if 1
     SIMDE_TEST_STRUCT_MODIFIERS struct {
       int64_t a[sizeof(simde_v128_t) / sizeof(int64_t)];
       simde_bool r;
-    } test_vec[8] = {
+    } test_vec[10] = {
+      /* Non-zero lanes that equal zero when compared as doubles: INT64_MIN is -0.0, 1 a denormal (zero under DAZ). */
+      { {  INT64_MIN,  INT64_C(                   1) },
+         INT8_C(   1) },
+      { {  INT64_C(                   1),  INT64_MIN },
+         INT8_C(   1) },
       { {  INT64_C( 4627191103769018368), -INT64_C( 6533839992563695616) },
          INT8_C(   1) },
       { { -INT64_C( 2356159122894565910), -INT64_C( 7636474394341444928) },
@@ -249,15 +252,12 @@ test_simde_wasm_i64x2_all_true(SIMDE_MUNIT_TEST_ARGS) {
     return 1;
   #endif
 }
-#endif
 
 SIMDE_TEST_FUNC_LIST_BEGIN
   SIMDE_TEST_FUNC_LIST_ENTRY(wasm_i8x16_all_true)
   SIMDE_TEST_FUNC_LIST_ENTRY(wasm_i16x8_all_true)
   SIMDE_TEST_FUNC_LIST_ENTRY(wasm_i32x4_all_true)
-  #if !defined(SIMDE_FAST_MATH)
-    SIMDE_TEST_FUNC_LIST_ENTRY(wasm_i64x2_all_true)
-  #endif
+  SIMDE_TEST_FUNC_LIST_ENTRY(wasm_i64x2_all_true)
 SIMDE_TEST_FUNC_LIST_END
 
 #include "test-simd128-footer.h"
